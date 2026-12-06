@@ -2,10 +2,11 @@
 // ShareLog v2.0 — Popup Script (clean)
 // ============================================================
 
-let currentUser = null;
-let currentTab  = null;
-let foundUser   = null;
-let sessions    = [];
+let currentUser  = null;
+let currentTab   = null;
+let foundUser    = null;
+let sessions     = [];
+let remoteConfig = null;
 
 // ── UTILS ────────────────────────────────────────────────────
 
@@ -333,6 +334,7 @@ function renderRecents() {
 
 async function enterMain() {
   fillHeader();
+  applyModulesAndBanner();
   showScreen('main-screen');
   await loadTab();
   await loadFavorites();
@@ -839,9 +841,132 @@ document.getElementById('refresh-inbox-btn').addEventListener('click', async () 
   setTimeout(() => { btn.classList.remove('spin-it'); btn.disabled = false; }, 500);
 });
 
-// ── INIT ─────────────────────────────────────────────────────
+// ── REMOTE CONTROL (Google Sheets) ───────────────────────────
 
-document.addEventListener('DOMContentLoaded', async () => {
+function hasDisabledModule(cfg, moduleName) {
+  const mods = cfg?.disabledModules || [];
+  const aliases = {
+    send: ['send', 'kirim'],
+    inbox: ['inbox', 'kotak_masuk', 'kotakmasuk'],
+    clear_site: ['clear_site', 'clear', 'hapus_data']
+  };
+  const targets = aliases[moduleName] || [moduleName];
+  return targets.some(t => mods.includes(t));
+}
+
+function applyModulesAndBanner() {
+  const cfg = remoteConfig || {};
+  const sendDisabled  = hasDisabledModule(cfg, 'send');
+  const inboxDisabled = hasDisabledModule(cfg, 'inbox');
+  const clearDisabled = hasDisabledModule(cfg, 'clear_site');
+
+  const sendTab   = document.querySelector('.tab[data-tab="send"]');
+  const inboxTab  = document.querySelector('.tab[data-tab="inbox"]');
+  const sendPanel = document.getElementById('send-panel');
+  const inboxPanel= document.getElementById('inbox-panel');
+  const clearBtn  = document.getElementById('clear-site-btn');
+  const tabsWrap  = document.getElementById('main-tabs');
+  const allDisEl  = document.getElementById('all-modules-disabled');
+
+  if (clearBtn) clearBtn.classList.toggle('hidden', clearDisabled);
+  if (sendTab)  sendTab.classList.toggle('hidden', sendDisabled);
+  if (inboxTab) inboxTab.classList.toggle('hidden', inboxDisabled);
+
+  if (sendDisabled && inboxDisabled) {
+    stopRealtime();
+    if (tabsWrap)   tabsWrap.classList.add('hidden');
+    if (sendPanel)  sendPanel.classList.remove('active');
+    if (inboxPanel) inboxPanel.classList.remove('active');
+    if (allDisEl)   allDisEl.classList.remove('hidden');
+  } else {
+    if (tabsWrap) tabsWrap.classList.remove('hidden');
+    if (allDisEl) allDisEl.classList.add('hidden');
+
+    if (sendDisabled && sendPanel?.classList.contains('active')) {
+      sendTab?.classList.remove('active');
+      sendPanel.classList.remove('active');
+      inboxTab?.classList.add('active');
+      inboxPanel?.classList.add('active');
+      loadInbox(true, false);
+      startRealtime();
+    } else if (inboxDisabled && inboxPanel?.classList.contains('active')) {
+      stopRealtime();
+      inboxTab?.classList.remove('active');
+      inboxPanel.classList.remove('active');
+      sendTab?.classList.add('active');
+      sendPanel?.classList.add('active');
+    }
+  }
+
+  // Announcement banner
+  const banner = document.getElementById('rc-banner');
+  if (banner) {
+    if (cfg.notifMessage) {
+      chrome.storage.local.get(['rcDismissedNotifId'], ({ rcDismissedNotifId }) => {
+        if (cfg.notifId && rcDismissedNotifId === cfg.notifId) {
+          banner.classList.add('hidden');
+          return;
+        }
+        banner.className = `rc-banner ${cfg.notifType || 'info'}`;
+        document.getElementById('rc-banner-title').textContent = cfg.notifTitle || 'Pengumuman Admin';
+        document.getElementById('rc-banner-msg').textContent   = cfg.notifMessage;
+        const linkBtn = document.getElementById('rc-banner-link');
+        if (linkBtn) {
+          if (cfg.notifLink) {
+            linkBtn.classList.remove('hidden');
+            linkBtn.dataset.url = cfg.notifLink;
+          } else {
+            linkBtn.classList.add('hidden');
+            delete linkBtn.dataset.url;
+          }
+        }
+        banner.classList.remove('hidden');
+      });
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+}
+
+async function applyRemoteControl(force = false) {
+  try {
+    const res = await sendMsg({ action: 'getRemoteControl', force });
+    remoteConfig = res.config || null;
+
+    if (res.allowed === false) {
+      stopRealtime();
+      document.getElementById('lock-icon').textContent    = res.reason === 'outdated' ? '⬆️' : '🔒';
+      document.getElementById('lock-title').textContent   = res.lockTitle || 'Ekstensi Dinonaktifkan';
+      document.getElementById('lock-message').textContent = res.lockMessage || 'Ekstensi sedang dinonaktifkan sementara oleh Admin.';
+      const minVerText = remoteConfig?.minVersion ? ` · Min: v${remoteConfig.minVersion}` : '';
+      document.getElementById('lock-version').textContent = `Versi terpasang: v${res.currentVersion || '2.0.0'}${minVerText}`;
+      showScreen('lock-screen');
+      return false;
+    }
+
+    return true;
+  } catch (_) {
+    return true;
+  }
+}
+
+document.getElementById('rc-banner-close')?.addEventListener('click', () => {
+  const banner = document.getElementById('rc-banner');
+  if (banner) banner.classList.add('hidden');
+  if (remoteConfig?.notifId) {
+    chrome.storage.local.set({ rcDismissedNotifId: remoteConfig.notifId });
+  }
+});
+
+document.getElementById('rc-banner-link')?.addEventListener('click', e => {
+  const url = e.currentTarget?.dataset?.url;
+  if (url) chrome.tabs.create({ url });
+});
+
+async function bootstrapApp() {
+  const allowed = await applyRemoteControl(false);
+  if (!allowed) return;
+
   try {
     const res = await sendMsg({ action: 'getAuthState' });
     if (res.user) {
@@ -849,10 +974,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!currentUser.username) showSetupScreen();
       else await enterMain();
     } else {
+      showScreen('login-screen');
       autoDetect();
     }
   } catch (_) {
+    showScreen('login-screen');
     autoDetect();
   }
+}
+
+document.getElementById('lock-retry-btn')?.addEventListener('click', async () => {
+  setLoading('lock-retry-btn', true);
+  const allowed = await applyRemoteControl(true);
+  setLoading('lock-retry-btn', false, '↻ Cek Ulang Status');
+  if (allowed) {
+    await bootstrapApp();
+  } else {
+    toast('Masih terkunci oleh pengaturan Admin.', 'err', 2500);
+  }
 });
+
+// ── INIT ─────────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', bootstrapApp);
 

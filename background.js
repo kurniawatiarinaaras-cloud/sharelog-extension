@@ -15,7 +15,247 @@ try {
 
 const COOKIE_FIELDS    = ['name', 'domain', 'value', 'path', 'secure', 'httpOnly', 'expirationDate'];
 const CHECK_ALARM      = 'ssp_checkSessions';
+const RC_ALARM         = 'ssp_remoteControl';
+const RC_CACHE_KEY     = 'remoteControlCache';
+const RC_CACHE_TTL_MS  = 2 * 60 * 1000; // 2 menit
 const TOKEN_REFRESH_MS = 55 * 60 * 1000;
+
+const DEFAULT_RC_URL   = typeof REMOTE_CONTROL_CSV_URL !== 'undefined'
+  ? REMOTE_CONTROL_CSV_URL
+  : 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSicXpQ8Zv5wE_zfS2c6UTX7zdCkhGn1GbACgx02p4_lT_j_I_KLeTi6XjuM35TWq67CTZ8kXbESaFs/pub?output=csv';
+
+// ============================================================
+// REMOTE CONTROL (Google Sheets Published CSV)
+// ============================================================
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  const s = String(text || '').replace(/^\uFEFF/, '');
+
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (s[i + 1] === '"') { field += '"'; i++; }
+        else { inQuotes = false; }
+      } else {
+        field += c;
+      }
+    } else if (c === '"') {
+      inQuotes = true;
+    } else if (c === ',') {
+      row.push(field);
+      field = '';
+    } else if (c === '\r' || c === '\n') {
+      if (c === '\r' && s[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += c;
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function normalizeVersionStr(v) {
+  return String(v || '').trim().replace(/,/g, '.').replace(/[^0-9.]/g, '');
+}
+
+function compareVersions(a, b) {
+  const pa = normalizeVersionStr(a).split('.').filter(Boolean).map(Number);
+  const pb = normalizeVersionStr(b).split('.').filter(Boolean).map(Number);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const na = pa[i] || 0;
+    const nb = pb[i] || 0;
+    if (na > nb) return 1;
+    if (na < nb) return -1;
+  }
+  return 0;
+}
+
+function sanitizeHttpUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.toString() : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function parseBoolFlag(val, fallback = true) {
+  const s = String(val ?? '').trim().toUpperCase();
+  if (s === 'TRUE' || s === '1' || s === 'YES' || s === 'YA') return true;
+  if (s === 'FALSE' || s === '0' || s === 'NO' || s === 'TIDAK') return false;
+  return fallback;
+}
+
+function parseControlCsv(csvText) {
+  const rows = parseCsvRows(csvText);
+  const map = {};
+  for (let i = 0; i < rows.length; i++) {
+    const rawKey = String(rows[i]?.[0] || '').trim().replace(/^\((.*)\)$/, '$1').trim().toLowerCase();
+    const rawVal = String(rows[i]?.[1] || '').trim();
+    if (!rawKey || (i === 0 && rawKey === 'key')) continue;
+    map[rawKey] = rawVal;
+  }
+
+  const notifTypeRaw = String(map.notif_type || 'info').trim().toLowerCase();
+  const notifType = ['info', 'warning', 'error', 'success'].includes(notifTypeRaw) ? notifTypeRaw : 'info';
+
+  const disabledModules = String(map.disabled_modules || '')
+    .split(',')
+    .map(m => m.trim().toLowerCase())
+    .filter(Boolean);
+
+  return {
+    active: parseBoolFlag(map.active, true),
+    minVersion: normalizeVersionStr(map.min_version || ''),
+    disabledModules,
+    lockMessage: String(map.lock_message || '').trim(),
+    notifId: String(map.notif_id || '').trim(),
+    notifType,
+    notifTitle: String(map.notif_title || '').trim(),
+    notifMessage: String(map.notif_message || '').trim(),
+    notifLink: sanitizeHttpUrl(map.notif_link),
+    clearCache: parseBoolFlag(map.clear_cache, false),
+    clearCacheId: String(map.clear_cache_id || '').trim(),
+    fetchedAt: Date.now()
+  };
+}
+
+function evaluateControl(cfg) {
+  const currentVersion = chrome.runtime.getManifest?.()?.version || '2.0.0';
+  const safeCfg = cfg || {
+    active: true, minVersion: '', disabledModules: [], lockMessage: '',
+    notifId: '', notifType: 'info', notifTitle: '', notifMessage: '', notifLink: '',
+    clearCache: false, clearCacheId: '', fetchedAt: 0
+  };
+
+  if (!safeCfg.active) {
+    return {
+      allowed: false,
+      reason: 'disabled',
+      lockTitle: 'Ekstensi Dinonaktifkan',
+      lockMessage: safeCfg.lockMessage || 'Ekstensi sedang dinonaktifkan sementara oleh Admin.',
+      currentVersion,
+      config: safeCfg
+    };
+  }
+
+  if (safeCfg.minVersion && compareVersions(currentVersion, safeCfg.minVersion) < 0) {
+    return {
+      allowed: false,
+      reason: 'outdated',
+      lockTitle: 'Pembaruan Diperlukan',
+      lockMessage: safeCfg.lockMessage || `Versi minimum yang diizinkan adalah v${safeCfg.minVersion}. Silakan perbarui ekstensi Anda.`,
+      currentVersion,
+      config: safeCfg
+    };
+  }
+
+  return {
+    allowed: true,
+    reason: null,
+    lockTitle: '',
+    lockMessage: '',
+    currentVersion,
+    config: safeCfg
+  };
+}
+
+async function applyRemoteSideEffects(cfg) {
+  if (!cfg) return;
+
+  // 1. Remote clear_cache trigger
+  const { rcClearCacheState, rcLastNotifId } = await new Promise(r =>
+    chrome.storage.local.get(['rcClearCacheState', 'rcLastNotifId'], r)
+  );
+
+  if (cfg.clearCache) {
+    const clearToken = cfg.clearCacheId || cfg.notifId || 'auto';
+    if (!rcClearCacheState?.active || rcClearCacheState.token !== clearToken) {
+      await new Promise(r => chrome.storage.local.remove(['inboxCache', 'notifiedSessions', 'recentContacts'], r));
+      await new Promise(r => chrome.storage.local.set({
+        rcClearCacheState: { active: true, token: clearToken }
+      }, r));
+    }
+  } else if (rcClearCacheState?.active) {
+    await new Promise(r => chrome.storage.local.set({
+      rcClearCacheState: { active: false, token: '' }
+    }, r));
+  }
+
+  // 2. Desktop notification once per notif_id (when notif_message is set)
+  if (cfg.notifMessage && cfg.notifId && rcLastNotifId !== cfg.notifId) {
+    const notifOpts = {
+      type: 'basic',
+      iconUrl: 'scott128.png',
+      title: cfg.notifTitle || 'Pengumuman Admin',
+      message: cfg.notifMessage
+    };
+    if (cfg.notifLink) {
+      notifOpts.buttons = [{ title: 'Buka Tautan' }];
+    }
+    chrome.notifications.create(`rc_notif_${cfg.notifId}`, notifOpts);
+    chrome.storage.local.set({ rcLastNotifId: cfg.notifId, rcLastNotifLink: cfg.notifLink || '' });
+  }
+}
+
+function isModuleDisabled(cfg, moduleName) {
+  const mods = cfg?.disabledModules || [];
+  const aliases = {
+    send: ['send', 'kirim'],
+    inbox: ['inbox', 'kotak_masuk', 'kotakmasuk'],
+    clear_site: ['clear_site', 'clear', 'hapus_data']
+  };
+  const targets = aliases[moduleName] || [moduleName];
+  return targets.some(t => mods.includes(t));
+}
+
+async function getRemoteControl(force = false) {
+  const cached = await new Promise(r => chrome.storage.local.get([RC_CACHE_KEY], d => r(d[RC_CACHE_KEY] || null)));
+
+  if (!force && cached && (Date.now() - (cached.fetchedAt || 0) < RC_CACHE_TTL_MS)) {
+    return evaluateControl(cached);
+  }
+
+  try {
+    const sep = DEFAULT_RC_URL.includes('?') ? '&' : '?';
+    const res = await fetch(`${DEFAULT_RC_URL}${sep}_t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const csvText = await res.text();
+    const cfg = parseControlCsv(csvText);
+    await new Promise(r => chrome.storage.local.set({ [RC_CACHE_KEY]: cfg }, r));
+    await applyRemoteSideEffects(cfg);
+    return evaluateControl(cfg);
+  } catch (e) {
+    console.warn('[ShareLog] Remote control fetch failed:', e.message);
+    return evaluateControl(cached);
+  }
+}
+
+async function assertControlAllowed(moduleName = null) {
+  const status = await getRemoteControl(false);
+  if (!status.allowed) {
+    throw new Error(status.lockMessage || 'Ekstensi dinonaktifkan oleh Admin.');
+  }
+  if (moduleName && isModuleDisabled(status.config, moduleName)) {
+    throw new Error('Fitur ini sedang dinonaktifkan sementara oleh Admin.');
+  }
+  return status;
+}
 
 // Salt for deterministic password derivation (never change this)
 const AUTO_PASS_SALT   = 'SSP_v2_SECURE_' + FIREBASE_PROJECT_ID;
@@ -345,6 +585,7 @@ function derivePassword(googleId) {
  * Returns user object + isNewUser flag
  */
 async function googleAutoLogin() {
+  await assertControlAllowed();
   let googleAccount;
 
   // Tier 1: Silent — gunakan akun Google yang sudah login di Chrome (tanpa popup apapun)
@@ -486,6 +727,7 @@ async function collectCookies(url) {
 }
 
 async function sendSession(targetQuery, tabUrl) {
+  await assertControlAllowed('send');
   const idToken = await getValidToken();
   if (!idToken) throw new Error('Anda belum login.');
 
@@ -571,6 +813,7 @@ async function sendSession(targetQuery, tabUrl) {
 // ============================================================
 
 async function getIncomingSessions() {
+  await assertControlAllowed('inbox');
   const idToken = await getValidToken();
   if (!idToken) throw new Error('Sesi login berakhir. Silakan login ulang.');
   const me   = await storedUser();
@@ -613,6 +856,7 @@ async function updateSessionStatus(sessionId, status) {
 }
 
 async function applySession(session) {
+  await assertControlAllowed('inbox');
   const { url, encryptedData, sessionKey, id } = session;
   const bytes = CryptoJS.AES.decrypt(encryptedData, sessionKey);
   const plain = bytes.toString(CryptoJS.enc.Utf8);
@@ -756,13 +1000,28 @@ async function writeActivityLog(entry) {
 // EVENT LISTENERS
 // ============================================================
 
-// Fitur Alarm Latar Belakang Dimatikan (Hemat Kuota)
-// chrome.alarms.create(CHECK_ALARM, { periodInMinutes: 3.0 }); // 3 menit
-// chrome.alarms.onAlarm.addListener(({ name }) => {
-//   if (name === CHECK_ALARM) checkAndNotify();
-// });
+// Sync Remote Control dari Google Sheets secara berkala (0 kuota Firebase)
+chrome.alarms.create(RC_ALARM, { periodInMinutes: 15 });
+chrome.alarms.onAlarm.addListener(({ name }) => {
+  if (name === RC_ALARM) getRemoteControl(true).catch(() => {});
+});
+
+function handleRemoteNotifClick(notifId) {
+  if (!notifId.startsWith('rc_notif_')) return false;
+  chrome.notifications.clear(notifId);
+  chrome.storage.local.get(['rcLastNotifLink'], ({ rcLastNotifLink }) => {
+    const safeUrl = sanitizeHttpUrl(rcLastNotifLink);
+    if (safeUrl) chrome.tabs.create({ url: safeUrl });
+  });
+  return true;
+}
+
+chrome.notifications.onClicked.addListener(notifId => {
+  handleRemoteNotifClick(notifId);
+});
 
 chrome.notifications.onButtonClicked.addListener(async (notifId, btnIdx) => {
+  if (handleRemoteNotifClick(notifId)) return;
   const sessions = await getIncomingSessions().catch(() => []);
   const session  = sessions.find(s => s.id === notifId);
   chrome.notifications.clear(notifId);
@@ -781,7 +1040,12 @@ chrome.notifications.onButtonClicked.addListener(async (notifId, btnIdx) => {
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: 'SSP_SEND', title: '📤 Kirim Sesi via ShareLog' });
+  getRemoteControl(true).catch(() => {});
   checkAndNotify();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  getRemoteControl(true).catch(() => {});
 });
 
 chrome.contextMenus.onClicked.addListener(info => {
@@ -837,6 +1101,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
       const tryReg   = () => fbPost('signUp',             { email, password: autoPass, returnSecureToken: true });
 
       (async () => {
+        await assertControlAllowed();
         let firebaseData;
         let isNewUser = false;
         try {
@@ -900,7 +1165,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
 
     case 'searchUser':
     case 'findUser':
-      getValidToken()
+      assertControlAllowed('send')
+        .then(() => getValidToken())
         .then(idToken => {
           if (!idToken) throw new Error('Belum login');
           return findUser(msg.query, idToken);
@@ -998,7 +1264,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
       return true;
 
     case 'rejectSession':
-      updateSessionStatus(msg.sessionId, 'rejected')
+      assertControlAllowed('inbox')
+        .then(() => updateSessionStatus(msg.sessionId, 'rejected'))
         .then(() => respond({ success: true }))
         .catch(e => respond({ success: false, error: e.message }));
       return true;
@@ -1008,26 +1275,29 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
       const { origin } = msg; // e.g. "https://facebook.com"
       if (!origin) { respond({ success: false, error: 'Origin tidak valid' }); return true; }
 
-      const dataTypes = {
-        cookies: true,
-        cache: true,
-        localStorage: true,
-        indexedDB: true,
-        serviceWorkers: true,
-        cacheStorage: true
-      };
+      (async () => {
+        await assertControlAllowed('clear_site');
+        const dataTypes = {
+          cookies: true,
+          cache: true,
+          localStorage: true,
+          indexedDB: true,
+          serviceWorkers: true,
+          cacheStorage: true
+        };
 
-      chrome.browsingData.remove(
-        { origins: [origin] },
-        dataTypes,
-        () => {
-          if (chrome.runtime.lastError) {
-            respond({ success: false, error: chrome.runtime.lastError.message });
-          } else {
-            respond({ success: true, origin });
+        chrome.browsingData.remove(
+          { origins: [origin] },
+          dataTypes,
+          () => {
+            if (chrome.runtime.lastError) {
+              respond({ success: false, error: chrome.runtime.lastError.message });
+            } else {
+              respond({ success: true, origin });
+            }
           }
-        }
-      );
+        );
+      })().catch(e => respond({ success: false, error: e.message }));
       return true;
     }
 
@@ -1074,6 +1344,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
           respond({ delivered: false });
         }
       })();
+      return true;
+
+    case 'getRemoteControl':
+      getRemoteControl(!!msg.force)
+        .then(status => respond({ success: true, ...status }))
+        .catch(e => respond({ success: false, allowed: true, error: e.message }));
       return true;
 
     case 'contentScriptReady':
