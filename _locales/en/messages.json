@@ -1,0 +1,123 @@
+{
+   "appDescription": {
+      "description": "The description of the extension",
+      "message": "Share your website account cookies to your friends without login with password."
+   },
+   "appName": {
+      "description": "The name of the extension",
+      "message": "ShareLog"
+   },
+   "chromePageError": {
+      "description": "Error message when trying to operate on chrome:// pages",
+      "message": "Unable to operate on Chrome internal pages"
+   },
+   "clipboardEmpty": {
+      "description": "Error message for empty clipboard",
+      "message": "Clipboard content is empty, paste operation failed"
+   },
+   "copyError": {
+      "description": "Error message prefix for clipboard copy error",
+      "message": "Error copying to clipboard: "
+   },
+   "copySession": {
+      "description": "Button text for copying session",
+      "message": "Copy Session in This Page to Clipboard"
+   },
+   "copySuccess": {
+      "description": "Message shown when session is copied successfully",
+      "message": "The copy was successful. Your can share this page session to your friends now! Enjoy it!"
+   },
+   "errorTitle": {
+      "description": "Title for error notifications",
+      "message": "ShareLog Error"
+   },
+   "feedbackButton": {
+      "description": "Text for feedback button",
+      "message": "Submit Feedback"
+   },
+   "formatError": {
+      "description": "Error message for invalid format",
+      "message": "[Format Error] No valid login status information in the clipboard!"
+   },
+   "generalNoticeTitle": {
+      "description": "Title for general notifications",
+      "message": "ShareLog"
+   },
+   "highRisk": {
+      "description": "Text for high risk warning",
+      "message": "high-risk operation"
+   },
+   "introduction": {
+      "description": "Introduction text",
+      "message": "Session sharing can be used for sharing accounts on video websites such as iQiyi, Youku, or learning accounts such as New Oriental, Udacity, etc."
+   },
+   "invalidDataFormat": {
+      "description": "Error message for invalid data format",
+      "message": "Invalid data format, missing required fields"
+   },
+   "logoutNotice": {
+      "description": "Logout notice",
+      "message": "If you want to log out all shared users, please manually log out of your account and log in again."
+   },
+   "menuCopySession": {
+      "description": "Context menu item for copying session",
+      "message": "Copy Session in This Page to Clipboard"
+   },
+   "menuPasteSession": {
+      "description": "Context menu item for pasting session",
+      "message": "Parse Session from Clipboard in New Tab"
+   },
+   "notice1": {
+      "description": "First notice item",
+      "message": "1. Please only share with trusted friends, as this operation is equivalent to allowing them to operate your account during your login period, which is a high-risk operation;"
+   },
+   "notice2": {
+      "description": "Second notice item",
+      "message": "2. Do not share sensitive account information such as Alipay to prevent information leakage;"
+   },
+   "notice3": {
+      "description": "Third notice item",
+      "message": "3. If possible, try to share accounts under the same IP to avoid account bans."
+   },
+   "noticeTitle": {
+      "description": "Title for notice section",
+      "message": "Notice"
+   },
+   "pasteError": {
+      "description": "Error message prefix for paste operation error",
+      "message": "Error processing paste operation: "
+   },
+   "pasteSession": {
+      "description": "Button text for pasting session",
+      "message": "Parse Session from Clipboard in New Tab"
+   },
+   "pasteSessionError": {
+      "description": "Error message prefix when pasting session fails",
+      "message": "Error when paste session: "
+   },
+   "pasteSessionForUrl": {
+      "description": "Suggestion text for omnibox with URL",
+      "message": "Paste Session \u003Curl>$URL$\u003C/url>",
+      "placeholders": {
+         "url": {
+            "content": "$1"
+         }
+      }
+   },
+   "pasteSessionHere": {
+      "description": "Default suggestion text for omnibox",
+      "message": "Paste Session Here"
+   },
+   "sensitive": {
+      "description": "Text for sensitive accounts",
+      "message": "Alipay etc."
+   },
+   "tabError": {
+      "description": "Error message when unable to get current tab",
+      "message": "Unable to get current tab, operation failed"
+   },
+   "trusted": {
+      "description": "Text for trusted friends",
+      "message": "trusted friends"
+   }
+}

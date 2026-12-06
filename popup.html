@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>ShareLog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── TOKENS ─────────────────────────────────── */
+    :root {
+      --bg:        #0f1117;
+      --s1:        #181b24;
+      --s2:        #1f2230;
+      --s3:        #252939;
+      --border:    #2c3044;
+      --border2:   #383d54;
+      --accent:    #5c6ef5;
+      --accent2:   #7b8bf7;
+      --green:     #3ecf8e;
+      --green-bg:  rgba(62,207,142,.1);
+      --red:       #f56565;
+      --red-bg:    rgba(245,101,101,.08);
+      --text1:     #f8fafc;
+      --text2:     #cbd5e1;
+      --text3:     #94a3b8;
+      --r:         9px;
+      --rs:        6px;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      width: 360px;
+      background: var(--bg);
+      color: var(--text1);
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      height: 540px;
+      display: flex;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: width 0.2s, height 0.2s;
+    }
+
+    body.admin-mode {
+      /* Menggunakan ukuran default ekstensi */
+    }
+
+    .screen { display:none; }
+    .screen.active { display:block; }
+    .hidden { display:none !important; }
+
+    @keyframes spin    { to { transform: rotate(360deg); } }
+    @keyframes fadeUp  { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+    /* ── SHARED ─────────────────────────────────── */
+    .topbar {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-logo { 
+      width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; 
+      object-fit: contain; background: var(--bg);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .topbar-name { font-size:14px; font-weight:800; letter-spacing:-.2px; }
+    .topbar-sub  { font-size:10.5px; color:var(--text3); margin-top:1px; }
+
+    /* ── BUTTONS (GLASSMORPHISM) ──────────────── */
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.05); border-radius: 10px;
+      font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all .2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn:not(:disabled):active { transform: scale(0.97); }
+
+    .btn-accent { 
+      background: rgba(92, 110, 245, 0.15); 
+      border-color: rgba(92, 110, 245, 0.3);
+      color: var(--accent2); 
+      box-shadow: 0 4px 16px rgba(92, 110, 245, 0.08);
+    }
+    .btn-accent:not(:disabled):hover { 
+      background: rgba(92, 110, 245, 0.25); 
+      border-color: rgba(92, 110, 245, 0.5);
+      box-shadow: 0 6px 20px rgba(92, 110, 245, 0.15); 
+      color: #fff;
+    }
+
+    .btn-google {
+      background: rgba(255, 255, 255, 0.05); color: var(--text1);
+      border-color: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .btn-google:not(:disabled):hover { 
+      background: rgba(255, 255, 255, 0.1); 
+      border-color: rgba(255, 255, 255, 0.2); 
+    }
+
+    .btn-green  { 
+      background: rgba(62, 207, 142, 0.12); color: var(--green); 
+      border-color: rgba(62, 207, 142, 0.25);
+      box-shadow: 0 4px 12px rgba(62, 207, 142, 0.08);
+    }
+    .btn-green:not(:disabled):hover { 
+      background: rgba(62, 207, 142, 0.2); 
+      border-color: rgba(62, 207, 142, 0.4); 
+      box-shadow: 0 6px 16px rgba(62, 207, 142, 0.15); 
+      color: #fff;
+    }
+
+    .btn-red-ghost {
+      background: rgba(245, 101, 101, 0.08); color: var(--red);
+      border-color: rgba(245, 101, 101, 0.25);
+    }
+    .btn-red-ghost:not(:disabled):hover { 
+      background: rgba(245, 101, 101, 0.15); 
+      border-color: rgba(245, 101, 101, 0.4);
+    }
+
+    .google-icon {
+      width:16px; height:16px; flex-shrink:0;
+      background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23EA4335' d='M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'/%3E%3Cpath fill='%234285F4' d='M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z'/%3E%3Cpath fill='%23FBBC05' d='M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z'/%3E%3Cpath fill='%2334A853' d='M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z'/%3E%3C/svg%3E") no-repeat center/contain;
+    }
+
+    /* Spinner */
+    .spin {
+      display:inline-block; width:14px; height:14px; flex-shrink:0;
+      border:2px solid rgba(255,255,255,.2); border-top-color:#fff;
+      border-radius:50%; animation:spin .55s linear infinite;
+    }
+    .spin.dark { border-color:rgba(91,110,245,.2); border-top-color:var(--accent); }
+
+    /* Form */
+    .label {
+      font-size:10.5px; font-weight:600; color:var(--text3);
+      text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px;
+    }
+    .input {
+      width:100%; padding:9px 12px;
+      background:var(--s2); border:1px solid var(--border);
+      border-radius:var(--rs); color:var(--text1);
+      font-size:13px; font-family:inherit; outline:none;
+      transition:border-color .15s;
+    }
+    .input::placeholder { color:var(--text3); }
+    .input:focus { border-color:var(--accent); }
+
+    .note {
+      font-size:12px; margin-top:9px; padding:8px 11px;
+      border-radius:var(--rs); display:none; line-height:1.5;
+    }
+    .note.show { display:block; }
+    .note.err  { color:#fc8181; background:var(--red-bg);   border-left:2px solid var(--red); }
+    .note.ok   { color:#68d391; background:var(--green-bg); border-left:2px solid var(--green); }
+    .note.info { color:var(--accent2); background:rgba(92,110,245,.08); border-left:2px solid var(--accent); }
+
+    /* Avatar circle */
+    .av {
+      border-radius:50%; background:var(--accent); flex-shrink:0;
+      display:flex; align-items:center; justify-content:center;
+      font-weight:700; color:#fff;
+    }
+    .av-40 { width:40px; height:40px; font-size:14px; }
+    .av-34 { width:34px; height:34px; font-size:12px; }
+    .av-26 { width:26px; height:26px; font-size:10px; }
+    .av-54 { width:54px; height:54px; font-size:19px; }
+
+    /* ── SCREEN 1: LOGIN ─────────────────────────── */
+    .login-body { padding:20px; }
+
+    .detect-box {
+      display:flex; flex-direction:column; align-items:center;
+      gap:11px; padding:28px 0 20px; animation:fadeUp .25s ease;
+    }
+    .detect-ring {
+      width:32px; height:32px; border-radius:50%;
+      border:2px solid var(--border2); border-top-color:var(--accent);
+      animation:spin .65s linear infinite;
+    }
+    .detect-text { font-size:12px; color:var(--text3); }
+
+    .account-card {
+      display:flex; align-items:center; gap:12px;
+      background:var(--s1); border:1px solid var(--border2);
+      border-radius:var(--r); padding:12px 14px; margin-bottom:13px;
+      animation:fadeUp .2s ease;
+    }
+    .account-pic {
+      width:40px; height:40px; border-radius:50%; flex-shrink:0;
+      background:var(--accent);
+      display:flex; align-items:center; justify-content:center;
+      font-size:14px; font-weight:700; color:#fff; overflow:hidden;
+    }
+    .account-pic img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+    .account-info { flex:1; min-width:0; }
+    .account-nm {
+      font-size:13px; font-weight:600;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .account-em { font-size:11px; color:var(--text3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .check-dot {
+      width:18px; height:18px; border-radius:50%; background:var(--green);
+      display:flex; align-items:center; justify-content:center;
+      font-size:10px; color:#fff; flex-shrink:0;
+    }
+
+    .btn-continue {
+      width:100%; padding:11px; border:none; border-radius:var(--rs);
+      background:var(--accent); color:#fff;
+      font-size:13px; font-weight:600; font-family:inherit; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:7px;
+      transition:background .15s;
+    }
+    .btn-continue:hover { background:var(--accent2); }
+    .btn-continue:disabled { opacity:.4; cursor:not-allowed; }
+
+    .link-btn {
+      display:block; text-align:center; margin-top:9px;
+      background:none; border:none; color:var(--text3); font-family:inherit;
+      font-size:11.5px; cursor:pointer; text-decoration:underline;
+      text-underline-offset:2px; width:100%;
+    }
+    .link-btn:hover { color:var(--text2); }
+
+    .login-note {
+      display:flex; gap:8px; align-items:flex-start;
+      background:var(--s1); border:1px solid var(--border);
+      border-radius:var(--rs); padding:10px 12px; margin-bottom:14px;
+      font-size:11.5px; color:var(--text3); line-height:1.55;
+    }
+    .login-note-icon { flex-shrink:0; margin-top:1px; }
+
+    /* ── SCREEN 2: USERNAME ───────────────────────── */
+    .setup-body { padding:18px 20px 22px; }
+    .setup-hero  { text-align:center; padding:12px 0 18px; }
+    .setup-name  { font-size:15px; font-weight:700; margin:10px 0 2px; }
+    .setup-email { font-size:11px; color:var(--text3); }
+    .uname-preview {
+      font-size:13px; font-weight:700; color:var(--accent);
+      text-align:center; margin:8px 0 4px; min-height:20px;
+    }
+    .uname-hint { font-size:11px; color:var(--text3); margin-top:5px; }
+    .uname-hint b { color:var(--text2); font-weight:500; }
+
+    /* ── SCREEN 3: MAIN ───────────────────────────── */
+    .main-header {
+      display:flex; align-items:center; gap:10px;
+      padding:11px 14px; border-bottom:1px solid var(--border);
+    }
+    .hd-meta { flex:1; min-width:0; }
+    .hd-name {
+      font-size:13px; font-weight:600;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .hd-tag  { font-size:11px; color:var(--accent2); }
+    .icon-btn {
+      flex-shrink:0; width:30px; height:30px; background:none;
+      border:1px solid var(--border); border-radius:var(--rs);
+      color:var(--text3); cursor:pointer; font-size:15px;
+      display:flex; align-items:center; justify-content:center;
+      transition:all .15s;
+    }
+    .icon-btn:hover { border-color:var(--red); color:var(--red); }
+
+    /* ── TABS (Modern Pill Style) ────────────────── */
+    .tabs { 
+      display: flex; gap: 8px; padding: 12px 14px; 
+      background: var(--bg); border-bottom: 1px solid var(--border); 
+    }
+    .tab {
+      flex: 1; padding: 8px 0; text-align: center; cursor: pointer;
+      font-size: 12.5px; font-weight: 600; color: var(--text3);
+      border-radius: 99px;
+      transition: all .2s cubic-bezier(0.4, 0, 0.2, 1); 
+      user-select: none;
+    }
+    .tab:hover { color: var(--text1); background: var(--s2); }
+    .tab.active { 
+      color: #fff; 
+      background: var(--accent); 
+      box-shadow: 0 4px 12px rgba(92, 110, 245, 0.35); 
+    }
+
+    .badge {
+      display:inline-flex; align-items:center; justify-content:center;
+      background:var(--red); color:#fff; font-size:9.5px; font-weight:800;
+      min-width:16px; height:16px; padding:0 4px; border-radius:99px; margin-left:6px;
+      vertical-align:middle; box-shadow: 0 2px 6px rgba(245, 101, 101, 0.4);
+    }
+
+    .panel { display:none; }
+    .panel.active { display:block; }
+
+    /* ── SEND PANEL ───────────────────────────────── */
+    .pb { padding: 18px 20px; }
+
+    .site-card {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--s1); border: 1px solid var(--border2);
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 18px;
+    }
+    .site-fav { width:18px; height:18px; border-radius:3px; flex-shrink:0; object-fit:contain; }
+    .site-domain { font-size:12px; font-weight:600; }
+    .site-url    { font-size:10.5px; color:var(--text3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    /* Tombol hapus cookie di site-card */
+    .clear-site-btn {
+      flex-shrink:0; background:none; border:1px solid var(--border);
+      border-radius:var(--rs); color:var(--text3); cursor:pointer;
+      width:28px; height:28px; font-size:13px; line-height:1;
+      display:flex; align-items:center; justify-content:center;
+      transition:all .15s;
+    }
+    .clear-site-btn:hover { border-color:var(--red); color:var(--red); background:var(--red-bg); }
+    .clear-site-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+    .search-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .search-row .input { flex: 1; border-radius: 8px; padding: 10px 14px; }
+    .search-icon-btn {
+      flex-shrink: 0; width: 40px; height: 40px; border: none;
+      background: var(--accent); color: #fff; border-radius: 8px;
+      font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background .15s;
+    }
+    .search-icon-btn:hover { background: var(--accent2); }
+    .search-icon-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ── FAVORITES ──────────────────────────────── */
+    .fav-section { margin-bottom:12px; }
+    .fav-row {
+      display:flex; gap:7px; overflow-x:auto; padding-bottom:2px;
+      scrollbar-width:none;
+    }
+    .fav-row::-webkit-scrollbar { display:none; }
+    .fav-chip {
+      display:flex; flex-direction:column; align-items:center; gap:4px;
+      flex-shrink:0; cursor:pointer; padding:5px 6px; border-radius:var(--r);
+      border:1px solid transparent; transition:all .15s; position:relative;
+    }
+    .fav-chip:hover { background:var(--s2); border-color:var(--border); }
+    .fav-chip .av { transition:transform .15s; }
+    .fav-chip:hover .av { transform:scale(1.06); }
+    .fav-chip-name {
+      font-size:9.5px; font-weight:500; color:var(--text3);
+      max-width:44px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      text-align:center;
+    }
+    .fav-chip .remove-fav {
+      position:absolute; top:-3px; right:-3px;
+      width:14px; height:14px; border-radius:50%;
+      background:var(--red); color:#fff; font-size:8px; font-weight:700;
+      display:none; align-items:center; justify-content:center;
+      border:none; cursor:pointer; line-height:1;
+    }
+    .fav-chip:hover .remove-fav { display:flex; }
+
+    /* ⭐ tombol simpan kontak di found-card */
+    .star-btn {
+      background:none; border:none; cursor:pointer;
+      font-size:16px; line-height:1; padding:2px;
+      transition:transform .2s;
+      flex-shrink:0;
+    }
+    .star-btn:hover { transform:scale(1.2); }
+
+    /* ── REALTIME INDICATOR ─────────────────────── */
+    .rt-dot {
+      display:inline-block; width:6px; height:6px; border-radius:50%;
+      background:var(--green); margin-right:5px;
+      animation:rtPulse 2s ease infinite;
+    }
+    @keyframes rtPulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50% { opacity:.4; transform:scale(.8); }
+    }
+
+    .found-card {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--s2); border: 1px solid var(--border2);
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;
+      animation: fadeUp .18s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .found-meta { flex:1; min-width:0; }
+    .found-nm  { font-size:13px; font-weight:600; }
+    .found-sub { font-size:11px; color:var(--text3); }
+    .found-tag {
+      font-size:10px; font-weight:600; color:var(--green);
+      background:var(--green-bg); border:1px solid rgba(62,207,142,.2);
+      padding:2px 8px; border-radius:99px; flex-shrink:0;
+    }
+
+    /* ── INBOX PANEL ──────────────────────────────── */
+    .inbox-bar {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:10px 14px 0;
+    }
+    .refresh-btn {
+      background:none; border:none; color:var(--text3); cursor:pointer;
+      font-size:16px; padding:2px 4px; border-radius:4px; line-height:1;
+      transition:color .15s, transform .3s;
+    }
+    .refresh-btn:hover { color:var(--accent2); }
+    .refresh-btn.spin-it { transform:rotate(360deg); transition:transform .4s ease; }
+
+    .inbox-body {
+      max-height:320px; overflow-y:auto;
+      padding:10px 14px;
+    }
+    body.admin-mode .inbox-body {
+      max-height: 480px;
+    }
+    .inbox-body::-webkit-scrollbar { width:3px; }
+    .inbox-body::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+    .loading-row {
+      display:flex; align-items:center; gap:8px;
+      padding:14px 0; color:var(--text3); font-size:12px;
+    }
+
+    .scard {
+      background: var(--s1); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px; margin-bottom: 12px;
+      transition: all .2s cubic-bezier(0.4, 0, 0.2, 1); animation: fadeUp .18s ease;
+    }
+    .scard:hover { 
+      background: var(--s2); border-color: var(--border2); 
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15); 
+    }
+
+    .scard-meta { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+    .scard-from { flex:1; min-width:0; }
+    
+    /* Normal User View */
+    .scard-nm  { font-size:13px; font-weight:600; color:var(--text1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing: -0.2px; }
+    .scard-tag { font-size:11px; color:var(--text3); font-weight:400; margin-top:2px; }
+    .scard-time { font-size:10px; color:var(--text3); font-weight:500; flex-shrink:0; }
+
+    /* ── ADMIN TICKET VIEW ──────────────────────── */
+    body.admin-mode .scard {
+      background: var(--s2); border: 1px solid var(--border2);
+      border-radius: 12px; padding: 0; margin-bottom: 16px;
+      overflow: hidden;
+    }
+    body.admin-mode .scard-meta { display: none; }
+    body.admin-mode .scard-site { display: none; }
+    
+    .at-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; background: rgba(0,0,0,0.15);
+      border-bottom: 1px solid var(--border2);
+    }
+    .at-id { font-size: 10px; font-weight: 700; color: var(--text3); letter-spacing: 0.5px; }
+    
+    .at-body { padding: 14px; }
+    
+    .at-route {
+      display: flex; flex-direction: column; gap: 8px; position: relative;
+      margin-bottom: 14px;
+    }
+    .at-node { display: flex; align-items: center; gap: 10px; z-index: 2; position: relative; }
+    .at-info { flex: 1; }
+    .at-nm { font-size: 12.5px; font-weight: 600; color: var(--text1); }
+    .at-em { font-size: 10.5px; color: var(--text3); }
+    
+    .at-path {
+      position: absolute; left: 12px; top: 20px; bottom: 20px;
+      width: 2px; background: var(--border2); z-index: 1;
+    }
+    
+    .at-meta-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px;
+    }
+    .at-meta-item { display: flex; flex-direction: column; gap: 4px; }
+    .at-ml { font-size: 9px; font-weight: 700; color: var(--text3); }
+    .at-mv { font-size: 11px; font-weight: 500; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .at-mv.domain { color: var(--accent2); }
+
+    body.admin-mode .scard-actions {
+      padding: 0 14px 14px;
+    }
+
+    /* History card — pass yang sudah dipakai (lebih redup) */
+    .scard-done { opacity:.72; }
+    .scard-done:hover { opacity:1; }
+
+    /* Kanan header card: badge status + waktu */
+    .scard-right {
+      display:flex; flex-direction:column; align-items:flex-end;
+      gap:3px; flex-shrink:0;
+    }
+
+    /* Status badge pill */
+    .s-badge {
+      font-size:9.5px; font-weight:600;
+      padding:2px 7px; border-radius:99px; white-space:nowrap;
+    }
+    .s-badge.pending  { background:rgba(92,110,245,.15); color:var(--accent2); border:1px solid rgba(92,110,245,.25); }
+    .s-badge.accepted { background:var(--green-bg); color:var(--green); border:1px solid rgba(62,207,142,.2); }
+    .s-badge.rejected { background:var(--red-bg);   color:var(--red);   border:1px solid rgba(245,101,101,.18); }
+
+    .scard-site {
+      display:inline-block;
+      font-size:11.5px; font-weight:500; color:var(--text2);
+      background:var(--s2); border-radius:var(--rs);
+      padding:3px 9px; margin-bottom:9px;
+    }
+
+    .scard-actions { display:flex; gap:6px; }
+    .scard-actions .btn { flex:1; padding:7px; font-size:12px; }
+
+    /* Tombol gunakan lagi — compact, ghost */
+    .scard-actions.reuse { justify-content:flex-end; }
+    .btn-reuse {
+      background: none;
+      border: 1px solid var(--border2);
+      color: var(--text3);
+      font-size:11.5px; font-weight:500;
+      padding:5px 11px; border-radius:var(--rs);
+      cursor:pointer; font-family:inherit;
+      display:inline-flex; align-items:center; gap:5px;
+      transition: color .15s, border-color .15s;
+      width:auto;
+    }
+    .btn-reuse:hover { color:var(--accent2); border-color:var(--accent); }
+    .btn-reuse:disabled { opacity:.4; cursor:not-allowed; }
+
+    .empty {
+      text-align:center; padding:30px 16px; color:var(--text3);
+    }
+    .empty-icon  { font-size:30px; margin-bottom:9px; opacity:.5; }
+    .empty-title { font-size:13px; font-weight:600; color:var(--text2); margin-bottom:3px; }
+    .empty-sub   { font-size:12px; line-height:1.6; }
+
+    /* ── TOAST ────────────────────────────────────── */
+    .toast {
+      position:fixed; bottom:12px; left:50%;
+      transform:translateX(-50%) translateY(60px);
+      background:var(--s2); border:1px solid var(--border2);
+      border-radius:var(--rs); padding:8px 16px;
+      font-size:12px; font-weight:500; z-index:9999;
+      transition:transform .26s cubic-bezier(.34,1.56,.64,1);
+      white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.6);
+      pointer-events:none; max-width:300px;
+    }
+    .toast.show { transform:translateX(-50%) translateY(0); }
+    .toast.ok  { border-left:2px solid var(--green); }
+    .toast.err { border-left:2px solid var(--red);   }
+    .toast.inf { border-left:2px solid var(--accent); }
+    
+    /* Watermark Premium Badge */
+    .crafted-by {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      font-size: 9px;
+      font-weight: 700;
+      color: #f39c12; /* Elegant Orange */
+      background: rgba(243, 156, 18, 0.12);
+      border: 1px solid rgba(243, 156, 18, 0.25);
+      padding: 4px 10px;
+      border-radius: 99px;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+      z-index: 1000;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ═══════════════════════════════════════════════
+       DESIGN SYSTEM v2 — Premium Midnight Glass
+       ═══════════════════════════════════════════════ */
+    :root {
+      --bg:#0a0c14; --s1:rgba(255,255,255,.035); --s2:rgba(255,255,255,.06); --s3:rgba(255,255,255,.09);
+      --border:rgba(255,255,255,.07); --border2:rgba(255,255,255,.12);
+      --accent:#6366f1; --accent2:#a5b4fc; --accent-grad:linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);
+      --green:#34d399; --green-bg:rgba(52,211,153,.1); --red:#fb7185; --red-bg:rgba(251,113,133,.1);
+      --text1:#f1f5f9; --text2:#cbd5e1; --text3:#8b95a8;
+      --r:14px; --rs:10px;
+      --shadow:0 8px 24px -8px rgba(0,0,0,.5);
+      --ease:cubic-bezier(.4,0,.2,1);
+    }
+    body {
+      width:328px; height:470px; font-size:12px; letter-spacing:-.005em;
+      background:
+        radial-gradient(600px 300px at 100% -10%, rgba(99,102,241,.18), transparent 60%),
+        radial-gradient(500px 300px at -20% 110%, rgba(139,92,246,.12), transparent 60%),
+        var(--bg);
+    }
+    .screen.active { width:100%; animation:fadeUp .3s var(--ease); overflow-y:auto; }
+    ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:4px; }
+
+    /* Header */
+    .topbar, .main-header {
+      padding:10px 14px; gap:9px; border-bottom:1px solid var(--border);
+      background:rgba(10,12,20,.6); backdrop-filter:blur(16px);
+      position:sticky; top:0; z-index:20;
+    }
+    .topbar-logo { width:30px; height:30px; border-radius:8px; background:transparent; box-shadow:0 4px 14px rgba(99,102,241,.25); }
+    .topbar-name { font-size:14px; font-weight:700; letter-spacing:-.3px;
+      background:linear-gradient(90deg,#fff,#c7d2fe); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .topbar-sub, .hd-tag { font-size:10.5px; color:var(--text3); }
+    .hd-name { font-size:12.5px; font-weight:600; }
+    .av-34 { width:30px; height:30px; font-size:11px; }
+    .icon-btn { width:28px; height:28px; border-radius:8px; font-size:13px; background:var(--s1); border-color:var(--border); }
+    .icon-btn:hover { background:var(--red-bg); border-color:rgba(251,113,133,.35); color:var(--red); }
+
+    /* Buttons */
+    .btn { padding:8px 12px; border-radius:9px; font-size:12px; font-weight:600; letter-spacing:-.1px; min-height:36px; gap:6px; }
+    .btn:not(:disabled):hover { transform:translateY(-1px); }
+    .btn-accent, .btn-continue, .search-icon-btn {
+      background:var(--accent-grad); color:#fff; border:1px solid rgba(255,255,255,.12);
+      box-shadow:0 6px 16px -6px rgba(99,102,241,.55), inset 0 1px 0 rgba(255,255,255,.18);
+    }
+    .btn-accent:not(:disabled):hover, .btn-continue:hover, .search-icon-btn:hover {
+      background:linear-gradient(135deg,#7477f5 0%,#9a6ef8 100%); color:#fff;
+      box-shadow:0 10px 22px -6px rgba(99,102,241,.7), inset 0 1px 0 rgba(255,255,255,.22);
+    }
+    .btn-continue { min-height:38px; padding:9px 12px; border-radius:9px; font-size:12.5px; transition:all .2s var(--ease); }
+    .btn-green { background:linear-gradient(135deg,rgba(52,211,153,.18),rgba(16,185,129,.12)); color:#6ee7b7; border-color:rgba(52,211,153,.3); }
+    .btn-green:not(:disabled):hover { background:linear-gradient(135deg,#34d399,#10b981); color:#052e1f; border-color:transparent; box-shadow:0 8px 20px -6px rgba(52,211,153,.55); }
+    .btn-red-ghost { background:var(--red-bg); color:var(--red); border-color:rgba(251,113,133,.25); }
+    .btn-red-ghost:not(:disabled):hover { background:rgba(251,113,133,.18); border-color:rgba(251,113,133,.45); }
+    .btn-google { background:#fff; color:#1f2937; border-color:transparent; box-shadow:var(--shadow); }
+    .btn-google:not(:disabled):hover { background:#f1f5f9; }
+    .btn-reuse { border-radius:99px; padding:4px 11px; font-size:11px; background:var(--s1); }
+    .link-btn { text-decoration:none; font-size:11px; margin-top:8px; }
+    .link-btn:hover { color:var(--accent2); }
+
+    /* Tabs — segmented control */
+    .tabs { margin:10px 14px 2px; padding:3px; gap:3px; background:var(--s1); border:1px solid var(--border); border-radius:10px; }
+    .tab { padding:6px 0; font-size:11.5px; border-radius:8px; }
+    .tab:hover { background:var(--s2); }
+    .tab.active { background:var(--accent-grad); box-shadow:0 4px 12px -2px rgba(99,102,241,.5); }
+
+    /* Forms */
+    .label { font-size:9.5px; font-weight:600; color:var(--text3); letter-spacing:.7px; margin-bottom:5px; }
+    .input { padding:7px 10px; min-height:36px; background:var(--s1); border:1px solid var(--border2); border-radius:9px; font-size:12px; transition:all .2s var(--ease); }
+    .input:focus { border-color:var(--accent); background:var(--s2); box-shadow:0 0 0 3px rgba(99,102,241,.15); }
+    .search-row { gap:6px; margin-bottom:10px; }
+    .search-row .input { border-radius:9px; padding:7px 10px; }
+    .search-icon-btn { width:36px; height:36px; border-radius:9px; font-size:14px; }
+    .note { border-radius:8px; padding:7px 10px; font-size:11.5px; margin-top:8px; border-left-width:3px; }
+
+    /* Cards & Compact Spacing */
+    .pb, .login-body, .setup-body { padding:12px 14px 36px; }
+    .setup-hero { padding:6px 0 12px; }
+    .fav-section { margin-bottom:9px; }
+    .fav-chip { padding:3px 5px; gap:3px; }
+    .site-card, .account-card, .found-card, .login-note, .scard {
+      background:var(--s1); border:1px solid var(--border); border-radius:10px;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
+    }
+    .site-card, .account-card, .found-card { padding:9px 11px; margin-bottom:10px; gap:9px; }
+    .scard { padding:10px 12px; margin-bottom:8px; }
+    .scard-meta { margin-bottom:6px; }
+    .scard-site { font-size:11px; margin-bottom:7px; }
+    .scard:hover, .found-card:hover { background:var(--s2); border-color:var(--border2); transform:translateY(-1px); box-shadow:var(--shadow); }
+    .site-domain, .found-nm, .scard-nm, .account-nm { font-size:12.5px; font-weight:600; color:var(--text1); }
+    .site-url, .found-sub, .scard-tag, .account-em { font-size:10.5px; color:var(--text3); }
+    .clear-site-btn { width:28px; height:28px; border-radius:8px; }
+    .av, .account-pic { background:var(--accent-grad); box-shadow:0 0 0 2px rgba(255,255,255,.06); }
+    .s-badge { font-size:9.5px; padding:2px 7px; letter-spacing:.2px; }
+    .scard-site { background:rgba(99,102,241,.1); color:var(--accent2); border-radius:7px; padding:3px 8px; }
+    .scard-actions { gap:6px; margin-top:2px; }
+    .scard-actions .btn { padding:6px 8px; min-height:30px; font-size:11.5px; border-radius:8px; }
+
+    /* Admin ticket */
+    body.admin-mode .scard { background:var(--s1); border-color:var(--border2); border-radius:11px; margin-bottom:9px; }
+    .at-header { background:linear-gradient(90deg,rgba(99,102,241,.12),transparent); padding:8px 12px; }
+    .at-body { padding:10px 12px; }
+    .at-route { gap:6px; margin-bottom:9px; }
+    .at-meta-grid { background:rgba(0,0,0,.25); border-color:var(--border); border-radius:9px; padding:8px; gap:8px; }
+    .at-path { background:linear-gradient(var(--accent),var(--green)); opacity:.5; }
+    body.admin-mode .scard-actions { padding:0 12px 10px; }
+
+    /* Inbox */
+    .inbox-bar { padding:8px 14px 0; }
+    .inbox-body { padding:8px 14px 44px; max-height:330px; }
+    .refresh-btn { width:28px; height:28px; border-radius:8px; font-size:14px; background:var(--s1); border:1px solid var(--border); }
+    .empty { padding:24px 14px; }
+    .empty-icon { font-size:28px; margin-bottom:6px; opacity:.7; }
+    .empty-title { font-size:12.5px; color:var(--text1); }
+    .empty-sub { font-size:11px; }
+
+    /* Toast & badge */
+    .toast { border-radius:9px; padding:7px 14px; background:rgba(20,22,34,.92); backdrop-filter:blur(16px); bottom:36px; font-size:11.5px; }
+    .toast.ok, .toast.err, .toast.inf { border-left-width:3px; }
+    .badge { background:linear-gradient(135deg,#fb7185,#f43f5e); min-width:15px; height:15px; font-size:9px; }
+    .crafted-by { bottom:8px; right:10px; font-size:8px; padding:3px 8px; }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 1 · LOGIN
+════════════════════════════════════════════════ -->
+<div id="login-screen" class="screen active">
+  <div class="topbar">
+    <img class="topbar-logo" src="scott128.png" alt="">
+    <div>
+      <div class="topbar-name">ShareLog</div>
+      <div class="topbar-sub">Kirim akses login ke teman</div>
+    </div>
+  </div>
+  <div class="login-body">
+
+    <!-- Detecting -->
+    <div id="detect-state" class="detect-box">
+      <div class="detect-ring"></div>
+      <div class="detect-text">Mendeteksi akun Google Anda...</div>
+    </div>
+
+    <!-- Account detected -->
+    <div id="detected-account" class="hidden">
+      <div class="account-card">
+        <div class="account-pic" id="account-pic">?</div>
+        <div class="account-info">
+          <div class="account-nm" id="account-name">—</div>
+          <div class="account-em" id="account-email">—</div>
+        </div>
+        <div class="check-dot">✓</div>
+      </div>
+      <button id="continue-btn" class="btn-continue">
+        Lanjutkan sebagai <span id="continue-name">Anda</span>
+      </button>
+      <button id="switch-btn" class="link-btn">Gunakan akun lain</button>
+    </div>
+
+    <!-- Manual fallback -->
+    <div id="manual-login" class="hidden">
+      <div class="login-note">
+        <span class="login-note-icon">🔒</span>
+        <span>Masuk otomatis menggunakan akun Google yang tersimpan di Chrome — tanpa password.</span>
+      </div>
+      <button id="google-login-btn" class="btn btn-google">
+        <div class="google-icon"></div>
+        Masuk dengan Google
+      </button>
+    </div>
+
+    <div id="login-msg" class="note"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 2 · USERNAME SETUP
+════════════════════════════════════════════════ -->
+<div id="username-screen" class="screen">
+  <div class="topbar">
+    <img class="topbar-logo" src="scott128.png" alt="">
+    <div>
+      <div class="topbar-name">Buat Username</div>
+      <div class="topbar-sub">Agar teman bisa menemukan Anda</div>
+    </div>
+  </div>
+  <div class="setup-body">
+    <div class="setup-hero">
+      <div class="av av-54" id="setup-avatar" style="margin:0 auto;">?</div>
+      <div class="setup-name" id="setup-name">Halo!</div>
+      <div class="setup-email" id="setup-email"></div>
+    </div>
+    <div class="label">Username</div>
+    <input type="text" id="username-input" class="input"
+           placeholder="contoh: budi_santoso" maxlength="20"
+           autocomplete="off" spellcheck="false">
+    <div class="uname-preview" id="username-preview"></div>
+    <div class="uname-hint"><b>a–z · 0–9 · _</b> &nbsp;·&nbsp; 3–20 karakter</div>
+    <br>
+    <button id="save-username-btn" class="btn btn-accent">Simpan &amp; Lanjutkan</button>
+    <div id="username-msg" class="note"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 3 · MAIN
+════════════════════════════════════════════════ -->
+<div id="main-screen" class="screen">
+
+  <!-- Header -->
+  <div class="main-header">
+    <div class="av av-34" id="header-avatar">?</div>
+    <div class="hd-meta">
+      <div class="hd-name" id="header-name">Pengguna</div>
+      <div class="hd-tag"  id="header-tag">@username</div>
+    </div>
+    <button class="icon-btn" id="clear-site-btn" title="Hapus Cookie &amp; Data Situs Tab Ini" style="font-size:14px;">🗑️</button>
+    <button class="icon-btn" id="logout-btn" title="Keluar">⏻</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" data-tab="send">📤 Kirim</div>
+    <div class="tab" data-tab="inbox">
+      📥 Kotak Masuk
+      <span class="badge hidden" id="inbox-badge">0</span>
+    </div>
+  </div>
+
+  <!-- ── SEND PANEL ── -->
+  <div id="send-panel" class="panel active">
+    <div class="pb">
+
+      <div class="site-card">
+        <img class="site-fav" id="page-favicon" src="" alt="">
+        <div style="flex:1;min-width:0;">
+          <div class="site-domain" id="page-domain">Memuat...</div>
+          <div class="site-url"    id="page-url"></div>
+        </div>
+      </div>
+
+      <!-- Favorites section -->
+      <div id="fav-section" class="fav-section hidden">
+        <div class="label">Favorit</div>
+        <div id="fav-row" class="fav-row"></div>
+      </div>
+      
+      <!-- Recent section -->
+      <div id="recent-section" class="fav-section hidden" style="margin-top: 8px;">
+        <div class="label">Terakhir Dikirim</div>
+        <div id="recent-row" class="fav-row"></div>
+      </div>
+
+      <div class="label">Cari penerima</div>
+      <div class="search-row">
+        <input type="text" id="target-query" class="input"
+               placeholder="@username atau email...">
+        <button class="search-icon-btn" id="search-btn">🔍</button>
+      </div>
+
+      <div id="user-result" class="hidden">
+        <div class="found-card">
+          <div class="av av-34" id="result-avatar">?</div>
+          <div class="found-meta">
+            <div class="found-nm"  id="result-name"></div>
+            <div class="found-sub" id="result-sub"></div>
+          </div>
+          <button id="star-btn" class="star-btn" title="Simpan ke Favorit">&#9733;</button>
+        </div>
+        <button class="btn btn-accent" id="send-btn">
+          &#128228; Kirim Akses Sekarang
+        </button>
+      </div>
+
+      <div id="send-msg" class="note"></div>
+    </div>
+  </div>
+
+  <!-- ── INBOX PANEL ── -->
+  <div id="inbox-panel" class="panel">
+    <div class="inbox-bar">
+      <div class="label" style="margin:0;">
+        <span class="rt-dot" id="rt-dot" style="display:none;"></span>Akses Masuk
+      </div>
+      <button id="refresh-inbox-btn" class="refresh-btn" title="Refresh">&#8635;</button>
+    </div>
+    <div class="inbox-body">
+      <div id="inbox-loading" class="loading-row hidden">
+        <span class="spin dark"></span>
+        <span>Memuat...</span>
+      </div>
+      <div id="sessions-list"></div>
+      <div id="empty-inbox" class="empty">
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">Belum ada akses masuk</div>
+        <div class="empty-sub">Akses yang dikirim teman akan muncul di sini</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Watermark -->
+<div class="crafted-by">
+  <span>Crafted with</span>
+  <span style="font-size:11px;">⚡</span>
+  <span>by Yasir</span>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script src="lib/jquery-v3.3.1.min.js"></script>
+<script src="firebase-config.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

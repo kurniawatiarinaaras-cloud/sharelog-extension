@@ -1,0 +1,123 @@
+{
+   "appDescription": {
+      "description": "扩展描述",
+      "message": "无须分享你的账号密码，与朋友一起共享账号登录态，而避免相互踢下线。建议同一IP下使用，避免封号。"
+   },
+   "appName": {
+      "description": "扩展名称",
+      "message": "ShareLog"
+   },
+   "chromePageError": {
+      "description": "在chrome://页面上操作时的错误消息",
+      "message": "无法在Chrome内部页面上操作"
+   },
+   "clipboardEmpty": {
+      "description": "剪贴板为空的错误消息",
+      "message": "剪贴板内容为空，粘贴操作失败"
+   },
+   "copyError": {
+      "description": "剪贴板复制错误的前缀",
+      "message": "复制到剪贴板时发生错误: "
+   },
+   "copySession": {
+      "description": "复制会话按钮文本",
+      "message": "复制登录态信息"
+   },
+   "copySuccess": {
+      "description": "复制成功时显示的消息",
+      "message": "复制成功，可以分享给你的好友咯~"
+   },
+   "errorTitle": {
+      "description": "错误通知标题",
+      "message": "ShareLog 错误"
+   },
+   "feedbackButton": {
+      "description": "反馈按钮文本",
+      "message": "提交反馈"
+   },
+   "formatError": {
+      "description": "格式无效的错误消息",
+      "message": "[格式不符] 剪贴板中没有有效的登录态信息！"
+   },
+   "generalNoticeTitle": {
+      "description": "一般通知标题",
+      "message": "ShareLog"
+   },
+   "highRisk": {
+      "description": "高风险警告文本",
+      "message": "高危操作"
+   },
+   "introduction": {
+      "description": "介绍文本",
+      "message": "页面登录态共享可以用于例如爱奇艺、优酷等视频网站账号共享，或新东方学习账号、Udacity等账号共享。"
+   },
+   "invalidDataFormat": {
+      "description": "数据格式无效的错误消息",
+      "message": "数据格式无效，缺少必要字段"
+   },
+   "logoutNotice": {
+      "description": "登出提示",
+      "message": "若你想踢掉所有分享人的登录态，请手动退出已登录的账号，并重新登录。"
+   },
+   "menuCopySession": {
+      "description": "复制会话的上下文菜单项",
+      "message": "复制登录态信息"
+   },
+   "menuPasteSession": {
+      "description": "粘贴会话的上下文菜单项",
+      "message": "粘贴登录态信息"
+   },
+   "notice1": {
+      "description": "第一条注意事项",
+      "message": "1. 请只分享给值得信任的朋友，因为该分享操作等于他能在你登录有效期内操作你的账号，属于高危操作；"
+   },
+   "notice2": {
+      "description": "第二条注意事项",
+      "message": "2. 切勿分享支付宝等敏感账号信息，以防信息泄露；"
+   },
+   "notice3": {
+      "description": "第三条注意事项",
+      "message": "3. 可以的话尽量在同一IP下分享账号，以免被查水表。"
+   },
+   "noticeTitle": {
+      "description": "注意事项标题",
+      "message": "注意"
+   },
+   "pasteError": {
+      "description": "粘贴操作错误的前缀",
+      "message": "处理粘贴操作时发生错误: "
+   },
+   "pasteSession": {
+      "description": "粘贴会话按钮文本",
+      "message": "粘贴登录态信息"
+   },
+   "pasteSessionError": {
+      "description": "粘贴会话失败时的错误消息前缀",
+      "message": "解析session时发生错误: "
+   },
+   "pasteSessionForUrl": {
+      "description": "带URL的地址栏建议文本",
+      "message": "粘贴会话 \u003Curl>$URL$\u003C/url>",
+      "placeholders": {
+         "url": {
+            "content": "$1"
+         }
+      }
+   },
+   "pasteSessionHere": {
+      "description": "地址栏的默认建议文本",
+      "message": "在此粘贴会话"
+   },
+   "sensitive": {
+      "description": "敏感账号文本",
+      "message": "支付宝等"
+   },
+   "tabError": {
+      "description": "无法获取当前标签页时的错误消息",
+      "message": "无法获取当前标签页，操作失败"
+   },
+   "trusted": {
+      "description": "值得信任的朋友文本",
+      "message": "值得信任的朋友"
+   }
+}

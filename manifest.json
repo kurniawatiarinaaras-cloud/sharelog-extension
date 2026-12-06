@@ -1,0 +1,76 @@
+{
+   "action": {
+      "default_icon": "scott128.png",
+      "default_popup": "popup.html"
+   },
+   "background": {
+      "service_worker": "background.js"
+   },
+   "content_scripts": [
+      {
+         "js": [
+            "lib/jquery-v3.3.1.min.js",
+            "content-script.js"
+         ],
+         "matches": [
+            "<all_urls>"
+         ]
+      }
+   ],
+   "default_locale": "en",
+   "description": "__MSG_appDescription__",
+   "host_permissions": [
+      "*://*/*",
+      "https://identitytoolkit.googleapis.com/*",
+      "https://securetoken.googleapis.com/*",
+      "https://firestore.googleapis.com/*",
+      "https://www.googleapis.com/*"
+   ],
+   "icons": {
+      "128": "scott128.png",
+      "48": "scott48.png"
+   },
+   "key": "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC/Kp7fqKNqvmhY6k2DSJaJrEtGHARQc7Lbiy5Ya8GiSHn7rHbeIzUkzXuukMuIyrV3cJ55nPKoawdh4VoXYPr5NsgLCJ/u6SL3bQ/fOx2CfbVHeE+ZllyIYJkuY5XO+30FHZjaGvuV/DkNAs/H91cno+nCLO5Q6r6brUsmJOgy+QIDAQAB",
+   "manifest_version": 3,
+   "minimum_chrome_version": "88",
+   "name": "__MSG_appName__",
+   "oauth2": {
+      "client_id": "657843793164-temvrmm9q5q49p30p7fejcnbsj57v2es.apps.googleusercontent.com",
+      "scopes": [
+         "openid",
+         "email",
+         "profile"
+      ]
+   },
+   "permissions": [
+      "identity",
+      "identity.email",
+      "contextMenus",
+      "cookies",
+      "browsingData",
+      "clipboardWrite",
+      "clipboardRead",
+      "activeTab",
+      "scripting",
+      "notifications",
+      "tabs",
+      "storage",
+      "alarms"
+   ],
+   "update_url": "http://clients2.google.com/service/update2/crx",
+   "version": "2.0.0",
+   "web_accessible_resources": [
+      {
+         "matches": [
+            "<all_urls>"
+         ],
+         "resources": [
+            "scott48.png",
+            "scott128.png"
+         ]
+      }
+   ],
+   "content_security_policy": {
+      "extension_pages": "script-src 'self'; object-src 'self'"
+   }
+}

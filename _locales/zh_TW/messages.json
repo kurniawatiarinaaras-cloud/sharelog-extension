@@ -1,0 +1,123 @@
+{
+   "appDescription": {
+      "description": "擴展描述",
+      "message": "無須分享你的賬號密碼，與朋友一起共享賬號登錄態，而避免相互踢下線。建議同一IP下使用，避免封號。"
+   },
+   "appName": {
+      "description": "擴展名稱",
+      "message": "ShareLog"
+   },
+   "chromePageError": {
+      "description": "在chrome://頁面上操作時的錯誤消息",
+      "message": "無法在Chrome內部頁面上操作"
+   },
+   "clipboardEmpty": {
+      "description": "剪貼板為空的錯誤消息",
+      "message": "剪貼板內容為空，粘貼操作失敗"
+   },
+   "copyError": {
+      "description": "剪貼板複製錯誤的前綴",
+      "message": "複製到剪貼板時發生錯誤: "
+   },
+   "copySession": {
+      "description": "複製會話按鈕文本",
+      "message": "複製登錄態信息"
+   },
+   "copySuccess": {
+      "description": "複製成功時顯示的消息",
+      "message": "複製成功，可以分享給你的好友囉~"
+   },
+   "errorTitle": {
+      "description": "錯誤通知標題",
+      "message": "ShareLog 錯誤"
+   },
+   "feedbackButton": {
+      "description": "反饋按鈕文本",
+      "message": "提交反饋"
+   },
+   "formatError": {
+      "description": "格式無效的錯誤消息",
+      "message": "[格式不符] 剪貼板中沒有有效的登錄態信息！"
+   },
+   "generalNoticeTitle": {
+      "description": "一般通知標題",
+      "message": "ShareLog"
+   },
+   "highRisk": {
+      "description": "高風險警告文本",
+      "message": "高危操作"
+   },
+   "introduction": {
+      "description": "介紹文本",
+      "message": "頁面登錄態共享可以用於例如愛奇藝、優酷等視頻網站賬號共享，或新東方學習賬號、Udacity等賬號共享。"
+   },
+   "invalidDataFormat": {
+      "description": "數據格式無效的錯誤消息",
+      "message": "數據格式無效，缺少必要字段"
+   },
+   "logoutNotice": {
+      "description": "登出提示",
+      "message": "若你想踢掉所有分享人的登錄態，請手動退出已登錄的賬號，並重新登錄。"
+   },
+   "menuCopySession": {
+      "description": "複製會話的上下文菜單項",
+      "message": "複製登錄態信息"
+   },
+   "menuPasteSession": {
+      "description": "粘貼會話的上下文菜單項",
+      "message": "粘貼登錄態信息"
+   },
+   "notice1": {
+      "description": "第一條注意事項",
+      "message": "1. 請只分享給值得信任的朋友，因為該分享操作等於他能在你登錄有效期內操作你的賬號，屬於高危操作；"
+   },
+   "notice2": {
+      "description": "第二條注意事項",
+      "message": "2. 切勿分享支付寶等敏感賬號信息，以防信息洩露；"
+   },
+   "notice3": {
+      "description": "第三條注意事項",
+      "message": "3. 可以的話盡量在同一IP下分享賬號，以免被查水表。"
+   },
+   "noticeTitle": {
+      "description": "注意事項標題",
+      "message": "注意"
+   },
+   "pasteError": {
+      "description": "粘貼操作錯誤的前綴",
+      "message": "處理粘貼操作時發生錯誤: "
+   },
+   "pasteSession": {
+      "description": "粘貼會話按鈕文本",
+      "message": "粘貼登錄態信息"
+   },
+   "pasteSessionError": {
+      "description": "粘貼會話失敗時的錯誤消息前綴",
+      "message": "解析session時發生錯誤: "
+   },
+   "pasteSessionForUrl": {
+      "description": "帶URL的地址欄建議文本",
+      "message": "粘貼會話 \u003Curl>$URL$\u003C/url>",
+      "placeholders": {
+         "url": {
+            "content": "$1"
+         }
+      }
+   },
+   "pasteSessionHere": {
+      "description": "地址欄的默認建議文本",
+      "message": "在此粘貼會話"
+   },
+   "sensitive": {
+      "description": "敏感賬號文本",
+      "message": "支付寶等"
+   },
+   "tabError": {
+      "description": "無法獲取當前標籤頁時的錯誤消息",
+      "message": "無法獲取當前標籤頁，操作失敗"
+   },
+   "trusted": {
+      "description": "值得信任的朋友文本",
+      "message": "值得信任的朋友"
+   }
+}
